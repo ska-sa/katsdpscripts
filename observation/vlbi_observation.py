@@ -4,10 +4,12 @@
 import hashlib
 import io
 import os.path
+import sys
 import time
 import numpy as np
 import scipy.ndimage
 import katpoint
+from six import ensure_text
 from katcorelib.observe import (standard_script_options, verify_and_connect,
                                 start_session, user_logger, SessionCBF,
                                 CalSolutionsUnavailable)
@@ -216,12 +218,15 @@ def persist_vlbi_catalogue(session, catalogue_path, experiment, content):
         if (capture_block_id not in session.capture_block_ids or not capture_block_id
                 or any(digit not in '0123456789' for digit in capture_block_id)):
             raise ValueError("A decimal SDP capture block ID matching the session is required")
+    catalogue_name = ensure_text(os.path.basename(os.path.realpath(catalogue_path)),
+                                 sys.getfilesystemencoding() or 'utf-8')
+    # Telstate serialises Python 2 str as bytes, so publish metadata as Unicode.
     key_values = {
         'vlbi_catalogue_content': content,
-        'vlbi_catalogue_sha256': hashlib.sha256(content).hexdigest(),
-        'vlbi_catalogue_name': os.path.basename(os.path.realpath(catalogue_path)),
+        'vlbi_catalogue_sha256': ensure_text(hashlib.sha256(content).hexdigest(), 'ascii'),
+        'vlbi_catalogue_name': catalogue_name,
         'vlbi_experiment': experiment,
-        'vlbi_catalogue_format': 'csv',
+        'vlbi_catalogue_format': u'csv',
     }
     # After capture-start, session.telstate writes to each product's capture block view.
     for key, value in key_values.items():
