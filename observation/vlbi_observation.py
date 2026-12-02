@@ -189,11 +189,13 @@ def parse_vlbi_cat(vlbi_cat_fn, ref_ant=None, content=None):
         for scan_line in scan_lines:
             # Extract katpoint target fields
             kp_target_ln = ', '.join([kp.strip(' ') for kp in scan_line.split(',')[:-3]]) 
+            start_iso = scan_line.split(',')[-2].strip()
             # Store scan parameters
             scan_params.append({'kp_tgt':katpoint.Target(kp_target_ln, antenna=ref_ant),
                                 'name':scan_line.split(',')[-3].strip(),
-                                'start_iso':scan_line.split(',')[-2],
-                                'start_ut':katpoint.Timestamp(scan_line.split(',')[-2]).secs,
+                                'start_iso':start_iso,
+                                # Older PyEphem on Python 2 requires a native str.
+                                'start_ut':katpoint.Timestamp(str(start_iso)).secs,
                                 'duration':int(scan_line.split(',')[-1])}) 
         # Sort scans by start time.
         sort_fcn = lambda e : e['start_ut']
